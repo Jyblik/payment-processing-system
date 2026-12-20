@@ -1,10 +1,11 @@
+import os
 import httpx
 from django.conf import settings
 from celery import shared_task
 
 from .models import Order
 
-PAYMENT_SERVICE_URL="http://payments-web:8000"
+PAYMENT_SERVICE_URL=os.environ["PAYMENT_SERVICE_URL"]
 
 @shared_task(bind=True, max_retries=3,)
 def create_payment(self, user_id, order_id, amount, currency):
