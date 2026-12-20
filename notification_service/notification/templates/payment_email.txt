@@ -1,0 +1,11 @@
+Hello!
+
+Information about your order:
+
+User ID: {user_id}
+Order ID: {order_id}
+Payment ID: {payment_id}
+Status: {event_type}
+Amount: {amount} {currency}
+
+Thank you for your order!

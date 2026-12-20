@@ -1,0 +1,140 @@
+services:
+  orders-web:
+    build: ./order_service
+    container_name: order_service
+    command: uv run python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./order_service:/app
+    depends_on:
+      - orders_db
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  celery_worker:
+    build: ./order_service
+    command: uv run celery -A config worker --loglevel=info -Q order_q
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - orders-web
+
+  payment_celery:
+    build: ./payment_service
+    command: uv run celery -A config worker --loglevel=info -Q payment_q
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - payments-web
+
+  notification_celery:
+    build: ./notification_service
+    command: uv run celery -A config worker --loglevel=info -Q notification_q
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - notification-web
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: mailpit
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  payments-web:
+    build: ./payment_service
+    container_name: payment_service
+    command: uv run python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./payment_service:/app
+    depends_on:
+      - payments_db
+
+  notification-web:
+    build: ./notification_service
+    container_name: notification_service
+    command: uv run python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8002:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./notification_service:/app
+    depends_on:
+      - notification_db
+
+  user-web:
+    build: ./user_service
+    container_name: user_service
+    command: uv run python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8003:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./user_service:/app
+    depends_on:
+      - users_db
+
+  orders_db:
+    image: postgres:17
+    container_name: order_database
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - "postgres_data:/var/lib/postgresql/data"
+
+  payments_db:
+    image: postgres:17
+    container_name: payments_database
+    environment:
+      POSTGRES_DB: ${PAYMENTS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5433:5432"
+    volumes:
+      - "payments_data:/var/lib/postgresql/data"
+
+  notification_db:
+    image: mongo:7
+    container_name: notification_db
+    ports:
+      - "27018:27017"
+    volumes:
+      - notif_data:/data/db
+
+  users_db:
+    image: postgres:17
+    container_name: user_database
+    environment:
+      POSTGRES_DB: ${USERS_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5434:5432"
+    volumes:
+      - "users_data:/var/lib/postgresql/data"
+
+volumes:
+  postgres_data:
+  payments_data:
+  notif_data:
+  users_data:
